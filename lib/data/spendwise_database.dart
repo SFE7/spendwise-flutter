@@ -12,7 +12,7 @@ class SpendWiseDatabase {
   static final SpendWiseDatabase instance = SpendWiseDatabase._();
 
   static const _databaseName = 'spendwise.db';
-  static const _databaseVersion = 1;
+  static const _databaseVersion = 2;
 
   Future<Database>? _database;
 
@@ -25,6 +25,7 @@ class SpendWiseDatabase {
       version: _databaseVersion,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: _createSchema,
+      onUpgrade: _upgradeSchema,
     );
   }
 
@@ -35,7 +36,7 @@ class SpendWiseDatabase {
         name TEXT NOT NULL COLLATE NOCASE CHECK (length(trim(name)) > 0),
         type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
         color_value INTEGER NOT NULL,
-        icon_code_point INTEGER,
+        icon_key TEXT NOT NULL DEFAULT 'category',
         UNIQUE (type, name)
       )
     ''');
@@ -114,6 +115,107 @@ class SpendWiseDatabase {
         SELECT RAISE(ABORT, 'monthly budgets require expense categories');
       END
     ''');
+    await db.execute('''
+      CREATE TABLE app_metadata (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+    await _seedDefaultCategories(db);
+  }
+
+  Future<void> _upgradeSchema(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await db.execute(
+        "ALTER TABLE categories ADD COLUMN icon_key TEXT NOT NULL DEFAULT 'category'",
+      );
+      await db.execute('''
+        CREATE TABLE app_metadata (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
+        )
+      ''');
+      await _seedDefaultCategories(db);
+    }
+  }
+
+  Future<void> _seedDefaultCategories(DatabaseExecutor db) async {
+    const defaults = [
+      Category(
+        name: 'Salary',
+        type: TransactionType.income,
+        colorValue: 0xFF72D7B3,
+        iconKey: 'work',
+      ),
+      Category(
+        name: 'Other income',
+        type: TransactionType.income,
+        colorValue: 0xFF72C8D7,
+        iconKey: 'income',
+      ),
+      Category(
+        name: 'Food',
+        type: TransactionType.expense,
+        colorValue: 0xFFFFB46A,
+        iconKey: 'food',
+      ),
+      Category(
+        name: 'Transport',
+        type: TransactionType.expense,
+        colorValue: 0xFF83A9FF,
+        iconKey: 'transport',
+      ),
+      Category(
+        name: 'Housing',
+        type: TransactionType.expense,
+        colorValue: 0xFFC5A2FF,
+        iconKey: 'home',
+      ),
+      Category(
+        name: 'Health',
+        type: TransactionType.expense,
+        colorValue: 0xFFFF879A,
+        iconKey: 'health',
+      ),
+      Category(
+        name: 'Shopping',
+        type: TransactionType.expense,
+        colorValue: 0xFFFFD166,
+        iconKey: 'shopping',
+      ),
+      Category(
+        name: 'Leisure',
+        type: TransactionType.expense,
+        colorValue: 0xFF76D7C4,
+        iconKey: 'leisure',
+      ),
+    ];
+
+    final metadata = await db.query(
+      'app_metadata',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['default_categories_seeded'],
+      limit: 1,
+    );
+    if (metadata.isNotEmpty) return;
+
+    final categoryCount = Sqflite.firstIntValue(
+      await db.rawQuery('SELECT COUNT(*) FROM categories'),
+    );
+    if (categoryCount == 0) {
+      for (final category in defaults) {
+        await db.insert('categories', category.toMap()..remove('id'));
+      }
+    }
+    await db.insert('app_metadata', {
+      'key': 'default_categories_seeded',
+      'value': 'true',
+    });
   }
 
   Future<int> insertCategory(Category category) async {

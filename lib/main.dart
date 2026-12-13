@@ -1,21 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'providers/spendwise_provider.dart';
+import 'ui/spendwise_app.dart';
 
 void main() {
-  runApp(const SpendWiseApp());
-}
-
-class SpendWiseApp extends StatelessWidget {
-  const SpendWiseApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SpendWise',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-        useMaterial3: true,
-      ),
-      home: const Scaffold(body: Center(child: Text('SpendWise'))),
-    );
-  }
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => SpendWiseProvider(),
+      child: const SpendWiseApp(),
+    ),
+  );
 }

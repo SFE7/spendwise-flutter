@@ -11,9 +11,14 @@ An offline expense tracker for Android, built with Flutter and Dart.
 
 ## Current stage
 
-Stage 1 provides the transaction, category, and monthly budget models plus the
-SQLite schema and CRUD operations in `lib/data/spendwise_database.dart`.
+Stages 1 and 2 provide the transaction, category, and monthly budget models,
+SQLite persistence, Provider-backed app state, and the dashboard, statistics
+placeholders, and category settings screens. Default categories are seeded on
+first launch; category icons are stored as keys mapped to compile-time `Icons`.
 Categories are specific to income or expense, budgets are limited to expense
 categories, and foreign keys prevent deleting categories that are still used.
+
+Amounts are entered and displayed with exactly three decimal places. Parsing,
+formatting, storage, and aggregation use integer millimes.
 
 Run `flutter pub get` and `flutter analyze` to validate the project.

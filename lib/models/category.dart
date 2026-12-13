@@ -9,14 +9,14 @@ class Category {
     required this.name,
     required this.type,
     required this.colorValue,
-    this.iconCodePoint,
+    this.iconKey = 'category',
   }) : assert(name != '');
 
   final int? id;
   final String name;
   final TransactionType type;
   final int colorValue;
-  final int? iconCodePoint;
+  final String iconKey;
 
   factory Category.fromMap(Map<String, Object?> map) {
     return Category(
@@ -24,7 +24,7 @@ class Category {
       name: map['name'] as String,
       type: TransactionType.fromDatabaseValue(map['type'] as String),
       colorValue: map['color_value'] as int,
-      iconCodePoint: map['icon_code_point'] as int?,
+      iconKey: map['icon_key'] as String? ?? 'category',
     );
   }
 
@@ -34,7 +34,7 @@ class Category {
       'name': name.trim(),
       'type': type.name,
       'color_value': colorValue,
-      'icon_code_point': iconCodePoint,
+      'icon_key': iconKey,
     };
   }
 }

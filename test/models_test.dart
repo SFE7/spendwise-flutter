@@ -32,7 +32,7 @@ void main() {
       name: 'Rent',
       type: TransactionType.expense,
       colorValue: 0xFF008577,
-      iconCodePoint: 0xE318,
+      iconKey: 'home',
     );
     const budget = MonthlyBudget(
       categoryId: 4,

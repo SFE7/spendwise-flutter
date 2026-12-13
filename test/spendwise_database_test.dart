@@ -6,6 +6,7 @@ import 'package:spendwise/models/category.dart';
 import 'package:spendwise/models/expense_transaction.dart';
 import 'package:spendwise/models/monthly_budget.dart';
 import 'package:spendwise/models/transaction_type.dart';
+import 'package:spendwise/providers/spendwise_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -28,6 +29,36 @@ void main() {
   tearDownAll(() async {
     await databaseDirectory.delete(recursive: true);
   });
+
+  test('seeds default categories once with stable icon keys', () async {
+    final categories = await database.getCategories();
+    final food = categories.singleWhere((category) => category.name == 'Food');
+    expect(
+      categories.where((category) => category.type == TransactionType.income),
+      hasLength(2),
+    );
+    expect(food.iconKey, 'food');
+
+    await database.deleteCategory(food.id!);
+    await database.close();
+    final afterReopen = await database.getCategories();
+    expect(afterReopen.any((category) => category.name == 'Food'), isFalse);
+  });
+
+  test(
+    'provider loads categories, transactions, and current budgets',
+    () async {
+      final provider = SpendWiseProvider(autoLoad: false);
+      addTearDown(provider.dispose);
+
+      await provider.load();
+
+      expect(provider.isLoading, isFalse);
+      expect(provider.loadError, isNull);
+      expect(provider.categories, isNotEmpty);
+      expect(provider.transactions, isEmpty);
+    },
+  );
 
   test(
     'transaction CRUD stores exact millimes and enforces category links',
@@ -67,6 +98,13 @@ void main() {
         ),
       );
       expect((await database.getTransactions()).single.amountMillimes, 7654321);
+      final provider = SpendWiseProvider(autoLoad: false);
+      addTearDown(provider.dispose);
+      await provider.load();
+      expect(
+        provider.deleteCategory(categoryId),
+        throwsA(isA<CategoryInUseException>()),
+      );
       expect(
         database.deleteCategory(categoryId),
         throwsA(isA<DatabaseException>()),
@@ -89,7 +127,7 @@ void main() {
       );
       final incomeCategoryId = await database.insertCategory(
         const Category(
-          name: 'Salary',
+          name: 'Salary transaction',
           type: TransactionType.income,
           colorValue: 0xFF008577,
         ),
